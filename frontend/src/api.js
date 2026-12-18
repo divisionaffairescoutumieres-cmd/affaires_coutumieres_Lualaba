@@ -38,6 +38,9 @@ async function request(path, { method = "GET", body, token } = {}) {
 }
 
 export const api = {
+  pushConfig: () => request("/api/push/config"),
+  savePushSubscription: (body) => request("/api/push/subscriptions", { method: "POST", body }),
+  removePushSubscription: (body) => request("/api/push/unsubscribe", { method: "POST", body }),
   division: () => request("/api/division"),
   service: (slug) => request(`/api/services/${slug}`),
   news: (limit = 20) => request(`/api/news?limit=${limit}`),

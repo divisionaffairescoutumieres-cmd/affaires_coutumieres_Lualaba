@@ -11,6 +11,9 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", BASE_DIR / "data" / "site.db"))
 MEDIA_DIR = Path(os.getenv("MEDIA_DIR", BASE_DIR / "data" / "uploads"))
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:divisionaffairescoutumieres@gmail.com").strip()
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
@@ -23,4 +26,3 @@ TRUSTED_PROXY_IPS = {
 }
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 DIVISION_FILE = BASE_DIR / "app" / "data" / "division.json"
-

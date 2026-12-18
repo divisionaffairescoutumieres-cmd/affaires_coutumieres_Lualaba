@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, Upl
 
 from app import config
 from app.database import get_conn, now_iso
+from app.notifications import notify_publication
 from app.schemas import AgentIn, AgentOut, DocumentIn, DocumentOut, MediaOut, MediaUpdate, MessageOut, NewsIn, NewsOut
 from app.security import require_admin
 
@@ -85,7 +86,10 @@ def update_agent(agent_id: int, payload: AgentIn) -> dict:
         if cur.rowcount == 0:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent introuvable.")
         row = conn.execute("SELECT * FROM agents WHERE id = ?", (agent_id,)).fetchone()
-    return dict(row)
+    result = dict(row)
+    if result["is_public"] and result["avatar_url"] and result["status"] != "sorti":
+        notify_publication("Info sur les agents", result["full_name"], "/info-agents", f"agent-{agent_id}")
+    return result
 
 
 @router.delete("/agents/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -130,7 +134,10 @@ async def upload_agent_avatar(agent_id: int, file: UploadFile = File(...)) -> di
         old_url = current["avatar_url"]
         if old_url and old_url.startswith("/uploads/"):
             (config.MEDIA_DIR / Path(old_url).name).unlink(missing_ok=True)
-        return dict(row)
+        result = dict(row)
+        if result["is_public"] and result["status"] != "sorti":
+            notify_publication("Info sur les agents", result["full_name"], "/info-agents", f"agent-{agent_id}")
+        return result
     except Exception:
         destination.unlink(missing_ok=True)
         raise
@@ -160,7 +167,9 @@ def create_news(payload: NewsIn) -> dict:
             (payload.title, payload.summary, payload.body, now_iso()),
         )
         row = conn.execute("SELECT * FROM news WHERE id = ?", (cur.fetchone()["id"],)).fetchone()
-    return dict(row)
+    result = dict(row)
+    notify_publication("Nouvelle actualité", result["summary"] or result["title"], f"/actualites/{result['id']}", f"news-{result['id']}")
+    return result
 
 
 @router.put("/news/{news_id}", response_model=NewsOut)
@@ -190,7 +199,9 @@ def create_document(payload: DocumentIn) -> dict:
             (payload.title, payload.category, payload.url, now_iso()),
         )
         row = conn.execute("SELECT * FROM documents WHERE id = ?", (cur.fetchone()["id"],)).fetchone()
-    return dict(row)
+    result = dict(row)
+    notify_publication("Nouveau document", result["title"], "/documentation", f"document-{result['id']}")
+    return result
 
 
 @router.post("/documents/upload", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
@@ -220,7 +231,9 @@ async def upload_document(
                 (title.strip(), category.strip(), f"/uploads/{filename}", now_iso()),
             )
             row = conn.execute("SELECT * FROM documents WHERE id = ?", (cursor.fetchone()["id"],)).fetchone()
-        return dict(row)
+        result = dict(row)
+        notify_publication("Nouveau document", result["title"], "/documentation", f"document-{result['id']}")
+        return result
     except Exception:
         destination.unlink(missing_ok=True)
         raise
@@ -275,7 +288,9 @@ async def create_media(
                 (title.strip(), description.strip(), media_type, f"/uploads/{filename}", now_iso()),
             )
             row = conn.execute("SELECT * FROM media WHERE id = ?", (cursor.fetchone()["id"],)).fetchone()
-        return dict(row)
+        result = dict(row)
+        notify_publication("Nouveau média", result["title"], "/mediatheque", f"media-{result['id']}")
+        return result
     except Exception:
         destination.unlink(missing_ok=True)
         raise
@@ -319,4 +334,3 @@ def list_messages() -> list[dict]:
 @router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_message(message_id: int) -> Response:
     return _delete("messages", message_id, "Message")
-

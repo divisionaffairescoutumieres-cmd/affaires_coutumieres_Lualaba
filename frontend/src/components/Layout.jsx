@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogoMark } from "./KubaPattern.jsx";
 import InstallApp from "./InstallApp.jsx";
+import PushNotifications from "./PushNotifications.jsx";
 
 const NAV = [
   { to: "/", label: "Accueil", end: true },
@@ -77,6 +78,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      <PushNotifications />
       <InstallApp />
 
       <footer className="site-footer">

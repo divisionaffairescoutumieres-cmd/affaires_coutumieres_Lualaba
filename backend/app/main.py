@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.database import init_db
-from app.routers import admin, public
+from app.routers import admin, public, push
 
 
 class UploadTooLarge(Exception):
@@ -131,6 +131,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 config.MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=config.MEDIA_DIR), name="uploads")
 app.include_router(public.router)
+app.include_router(push.router)
 app.include_router(admin.router)
 
 

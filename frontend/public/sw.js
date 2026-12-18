@@ -1,4 +1,4 @@
-const SHELL_CACHE = "dac-shell-v1";
+const SHELL_CACHE = "dac-shell-v2";
 const PUBLIC_CACHE = "dac-public-v1";
 const APP_SHELL = [
   "/",
@@ -59,4 +59,37 @@ self.addEventListener("fetch", (event) => {
     });
     return Response.error();
   }));
+});
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data?.text() || "Une nouvelle publication est disponible." };
+  }
+  event.waitUntil(self.registration.showNotification(message.title || "Division des Affaires coutumières", {
+    body: message.body || "Une nouvelle publication est disponible.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: message.tag || "publication",
+    data: { url: message.url || "/actualites" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const requested = event.notification.data?.url || "/actualites";
+  const target = new URL(requested, self.location.origin);
+  const url = target.origin === self.location.origin ? target.href : new URL("/actualites", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.navigate(url);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
 });

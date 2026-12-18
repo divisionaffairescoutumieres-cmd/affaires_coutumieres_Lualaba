@@ -86,3 +86,17 @@ class PublicAgentOut(Base):
     position: str
     avatar_url: str
     published_at: str
+
+
+class PushKeys(Base):
+    p256dh: str = Field(min_length=80, max_length=200, pattern=r"^[A-Za-z0-9_-]+={0,2}$")
+    auth: str = Field(min_length=16, max_length=128, pattern=r"^[A-Za-z0-9_-]+={0,2}$")
+
+
+class PushSubscriptionIn(Base):
+    endpoint: str = Field(min_length=20, max_length=2048)
+    keys: PushKeys
+
+
+class PushUnsubscribeIn(Base):
+    endpoint: str = Field(min_length=20, max_length=2048)

@@ -67,6 +67,22 @@ sur iPhone ou iPad, utilisez **Partager**, puis **Sur l’écran d’accueil**. 
 son interface et les dernières réponses publiques consultées pour rester partiellement accessible hors ligne.
 Les formulaires et l’administration nécessitent toujours une connexion.
 
+### Notifications des publications
+
+Les visiteurs peuvent activer **Recevoir les nouvelles publications** depuis l’application. L’autorisation est
+propre à chaque navigateur et appareil : les alertes partent ensuite vers tous les appareils inscrits lorsqu’une
+actualité, un document, un média ou un profil public d’agent est publié. L’application utilise les notifications
+Web Push du navigateur; elle ne collecte pas les numéros de téléphone ni les adresses courriel des visiteurs.
+Une désinscription est possible depuis le même appareil. Le navigateur peut aussi désactiver les notifications
+dans ses paramètres.
+
+Pour activer le service, générez une paire VAPID P-256 depuis `backend` avec `python -m app.generate_vapid_keys`.
+Copiez la clé publique dans `VAPID_PUBLIC_KEY` et la clé privée DER/base64url dans `VAPID_PRIVATE_KEY` (à garder
+secrète); définissez aussi `VAPID_SUBJECT` avec une adresse `mailto:` de contact. Sur Vercel, ajoutez-les aux variables
+de l’environnement **Production**, puis redéployez. Sans ces clés, le bloc
+d’activation reste masqué et les publications continuent de fonctionner normalement. Les anciennes inscriptions
+invalides sont supprimées lorsqu’un service Push indique que l’appareil n’est plus inscrit.
+
 ## Mise en production
 
 ```bash
@@ -114,4 +130,3 @@ Les jetons doivent contenir au moins 32 octets aléatoires. Les tentatives d’a
   sur les polices du système.
 - Le formulaire de contact contient un champ piège contre les robots. Les messages sont stockés dans la
   base ; aucun courriel n'est envoyé automatiquement.
-
