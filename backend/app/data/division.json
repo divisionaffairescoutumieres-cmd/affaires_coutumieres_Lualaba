@@ -1,0 +1,184 @@
+{
+  "name": "Division Provinciale des Affaires Coutumières",
+  "province": "",
+  "tagline": "Les affaires coutumières de la Province du Lualaba, au service des territoires, Chefferies, Secteurs, Groupements et Village et des communautés",
+  "source": "Cadre organique de la Division Provinciale des Affaires Coutumières",
+  "contact": {
+    "adresse": "",
+    "telephone": "",
+    "email": "",
+    "horaires": ""
+  },
+  "mission": [
+    {
+      "titre": "Assister le Gouverneur de Province",
+      "texte": "La Division appuie le Gouverneur dans ses prérogatives constitutionnelles relatives aux affaires coutumières."
+    },
+    {
+      "titre": "Veiller au respect des textes",
+      "texte": "Elle contrôle, en Province, l'application des textes légaux et réglementaires, notamment dans la gestion du statut des chefs coutumiers."
+    },
+    {
+      "titre": "Faire le lien avec les autres administrations",
+      "texte": "Elle assure la liaison avec l'administration centrale des Affaires coutumières et avec les autres divisions provinciales, dont celles du secteur minier, selon les domaines concernés."
+    },
+    {
+      "titre": "Conserver la mémoire de la Division",
+      "texte": "Elle gère la documentation, la bibliothèque, la photothèque, la filmothèque et les archives."
+    },
+    {
+      "titre": "Informatiser les services",
+      "texte": "Elle assure l'informatisation des services, la maintenance de l'outil informatique et la mise à niveau du personnel."
+    }
+  ],
+  "niveaux": [
+    {
+      "id": "province",
+      "nom": "Division Provinciale",
+      "effectif": 47,
+      "description": "Elle dirige et coordonne l'ensemble des activités coutumières de la Province à travers un secrétariat et cinq bureaux."
+    },
+    {
+      "id": "territoire",
+      "nom": "Bureau du Territoire des Affaires Coutumières",
+      "effectif": 10,
+      "description": "Dans son ressort, il veille à la gestion des affaires coutumières, aux monographies des entités coutumières et des peuples autochtones, et à la gestion du statut des chefs coutumiers."
+    },
+    {
+      "id": "antenne",
+      "nom": "Antenne du Secteur ou de la Chefferie",
+      "effectif": 5,
+      "description": "Au plus près des communautés, elle appuie le chef de secteur ou de chefferie, assure le secrétariat des commissions consultatives de règlement des conflits coutumiers et conserve les archives locales."
+    }
+  ],
+  "grades": [
+    { "grade": "Chef de Division", "province": 1, "territoire": 0, "antenne": 0 },
+    { "grade": "Chef de Bureau", "province": 5, "territoire": 1, "antenne": 0 },
+    { "grade": "Attaché d'Administration de 1ère Classe", "province": 14, "territoire": 2, "antenne": 1 },
+    { "grade": "Attaché d'Administration de 2ème Classe", "province": 18, "territoire": 3, "antenne": 2 },
+    { "grade": "Agent d'Administration de 1ère Classe", "province": 6, "territoire": 1, "antenne": 1 },
+    { "grade": "Agent d'Administration de 2ème Classe", "province": 2, "territoire": 3, "antenne": 1 },
+    { "grade": "Huissier", "province": 1, "territoire": 0, "antenne": 0 }
+  ],
+  "direction": {
+    "poste": "Chef de Division",
+    "activites": [
+      "Supervise, coordonne et contrôle toutes les activités de la Division et en rend compte à la hiérarchie.",
+      "Assure la liaison avec les Services Centraux des Affaires Coutumières."
+    ]
+  },
+  "services": [
+    {
+      "slug": "secretariat",
+      "code": "2.1.0",
+      "nom": "Secrétariat de la Division Provinciale",
+      "effectif": 6,
+      "resume": "Reçoit, enregistre et classe le courrier, prépare les rapports d'activités et tient le fichier du personnel.",
+      "attributions": [
+        "Réceptionner, enregistrer, rédiger, collationner, expédier et classer les dossiers.",
+        "Traiter le courrier, élaborer les projets et les rapports d'activités, dresser les comptes rendus des réunions.",
+        "Tenir le fichier du personnel de la Division.",
+        "Saisir les textes et autres documents.",
+        "Conserver les documents de la Division."
+      ],
+      "activites": [
+        "Supervision et animation des activités du Secrétariat, avec compte rendu à la hiérarchie.",
+        "Rédaction et analyse du courrier, dépouillement des signataires.",
+        "Collationnement des textes et élaboration des avant-projets de rapports d'activités.",
+        "Saisie des textes, classement des documents et expédition du courrier.",
+        "Entretien des locaux et des installations sanitaires."
+      ]
+    },
+    {
+      "slug": "administration-finances",
+      "code": "2.1.1",
+      "nom": "Bureau Administration et Finances",
+      "effectif": 12,
+      "resume": "Gère le personnel et les finances de la Division et prépare ses prévisions budgétaires.",
+      "attributions": [
+        "Gérer les ressources humaines et les finances de la Division Provinciale.",
+        "Contribuer à l'élaboration des prévisions budgétaires de la Division Provinciale."
+      ],
+      "activites": [
+        "Centralisation et analyse des données relatives à la gestion quotidienne du personnel.",
+        "Suivi des actions sociales en faveur du personnel de la Division.",
+        "Traitement des données budgétaires et gestion des crédits de la Division.",
+        "Gestion des moyens et ressources matérielles et communicationnelles, des fournitures de bureau et des approvisionnements.",
+        "Suivi de l'intendance et de la maintenance des infrastructures de la Division.",
+        "Élaboration du rapport des activités du Bureau."
+      ]
+    },
+    {
+      "slug": "documentation-archives-ntic",
+      "code": "2.1.2",
+      "nom": "Bureau Documentation, Archives et Nouvelles Technologies de l'Information et de la Communication",
+      "effectif": 9,
+      "resume": "Tient la documentation et les archives, gère le système d'information et le site web de la Division.",
+      "attributions": [
+        "Contribuer à la gestion de la documentation et de la bibliothèque, ainsi qu'à la conservation des archives de la Division Provinciale.",
+        "Gérer la banque de données de la Division Provinciale.",
+        "Assurer l'informatisation et la gestion du système d'information des Services Provinciaux des Affaires Coutumières.",
+        "Assurer la maintenance de l'outil informatique de la Division."
+      ],
+      "activites": [
+        "Centralisation, analyse et traitement des dossiers relatifs à la collecte, à la codification, à la publication et à la conservation des documents, actes et archives.",
+        "Préparation des dossiers sur l'automatisation et la gestion du système d'information des Services Provinciaux.",
+        "Création, gestion et développement du site Web de la Division Provinciale.",
+        "Maintenance des équipements informatiques et de télécommunication, assistance technique aux utilisateurs.",
+        "Collecte et exploitation des données de la bibliothèque, de la photothèque et de la filmothèque.",
+        "Élaboration du rapport des activités du Bureau."
+      ]
+    },
+    {
+      "slug": "gestion-affaires-coutumieres",
+      "code": "2.1.3",
+      "nom": "Bureau Gestion des Affaires coutumières",
+      "effectif": 6,
+      "resume": "Suit la gestion administrative des entités coutumières et le règlement des conflits coutumiers.",
+      "attributions": [
+        "Veiller, en Province, à la réalisation des activités relatives à la gestion administrative des entités coutumières.",
+        "Suivre la résolution des conflits coutumiers, l'appui au développement local et à l'accompagnement des commissions consultatives de règlement des conflits coutumiers dans leur fonctionnement."
+      ],
+      "activites": [
+        "Supervision et animation des activités du Bureau, avec compte rendu à la hiérarchie.",
+        "Centralisation, analyse et traitement des données sur la gestion administrative des entités coutumières, la résolution des conflits, l'appui au développement local et l'accompagnement des commissions consultatives.",
+        "Collecte et exploitation des informations sur la résolution des conflits coutumiers.",
+        "Élaboration du rapport des activités du Bureau."
+      ]
+    },
+    {
+      "slug": "monographies-peuples-autochtones",
+      "code": "2.1.4",
+      "nom": "Bureau Monographies des entités coutumières et peuples autochtones",
+      "effectif": 6,
+      "resume": "Certifie les entités coutumières, établit leurs monographies et suit l'intégration des peuples autochtones.",
+      "attributions": [
+        "Veiller, en Province, à la certification des entités coutumières et à la monographie des chefferies, des groupements et des villages.",
+        "Suivre la stabilisation des entités coutumières et l'intégration des peuples autochtones."
+      ],
+      "activites": [
+        "Supervision et animation des activités du Bureau, avec compte rendu à la hiérarchie.",
+        "Centralisation, analyse et traitement des données sur la certification des entités coutumières, la chancellerie et la monographie des chefferies, des groupements et des villages.",
+        "Collecte et exploitation des informations sur la stabilisation des entités coutumières et l'intégration des peuples autochtones.",
+        "Élaboration du rapport des activités du Bureau."
+      ]
+    },
+    {
+      "slug": "statut-chefs-coutumiers",
+      "code": "2.1.5",
+      "nom": "Bureau Gestion du statut des chefs coutumiers",
+      "effectif": 7,
+      "resume": "Suit l'identification et la reconnaissance des chefs coutumiers ainsi que la chancellerie coutumière.",
+      "attributions": [
+        "Veiller, en Province, à la réalisation des activités relatives à l'identification et à la reconnaissance des chefs coutumiers.",
+        "Suivre la chancellerie coutumière et la gestion des effectifs et éléments de pale des chefs coutumiers."
+      ],
+      "activites": [
+        "Supervision et animation des activités du Bureau, avec compte rendu à la hiérarchie.",
+        "Centralisation, analyse et traitement des données sur l'identification et la reconnaissance des chefs coutumiers, la chancellerie coutumière et la gestion des effectifs.",
+        "Collecte et exploitation des informations sur l'identification et la reconnaissance des chefs coutumiers.",
+        "Élaboration du rapport des activités du Bureau."
+      ]
+    }
+  ]
+}

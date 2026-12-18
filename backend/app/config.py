@@ -1,0 +1,24 @@
+"""Configuration lue depuis l'environnement (fichier .env en développement)."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+DATABASE_PATH = Path(os.getenv("DATABASE_PATH", BASE_DIR / "data" / "site.db"))
+MEDIA_DIR = Path(os.getenv("MEDIA_DIR", BASE_DIR / "data" / "uploads"))
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+TRUSTED_PROXY_IPS = {
+    address.strip()
+    for address in os.getenv("TRUSTED_PROXY_IPS", "").split(",")
+    if address.strip()
+}
+FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
+DIVISION_FILE = BASE_DIR / "app" / "data" / "division.json"
