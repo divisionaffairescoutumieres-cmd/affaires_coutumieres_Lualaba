@@ -1,0 +1,27 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env*
+
+# Données utilisateur et téléversements
+*.db
+*.db-*
+*.sqlite
+backend/data/uploads/
+
+# Dépendances et sorties de compilation
+**/node_modules/
+**/dist/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+
+# Fichiers temporaires et outils locaux
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.vercel/

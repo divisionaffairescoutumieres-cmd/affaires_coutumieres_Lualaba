@@ -1,2 +1,116 @@
-# affaires_coutumieres_Lualaba
-Le site de la Division Provinciale des Affaires Coutumières de la Province du Lualaba
+# Site de la Division Provinciale des Affaires Coutumières
+
+Site institutionnel simple : **backend Python 3.11.9 (FastAPI + SQLite)** et **frontend React (Vite)**.
+Le contenu des bureaux (attributions, activités, effectifs) vient du cadre organique et se trouve dans
+`backend/app/data/division.json`.
+
+```
+division-affaires-coutumieres/
+├── backend/
+│   ├── app/
+│   │   ├── main.py            # application FastAPI (sert aussi le site compilé)
+│   │   ├── config.py          # variables d'environnement
+│   │   ├── database.py        # SQLite : actualités, documents, messages
+│   │   ├── security.py        # jeton de l'espace du personnel
+│   │   ├── schemas.py         # validation des données
+│   │   ├── routers/           # public.py, admin.py
+│   │   └── data/division.json # structure de la Division (cadre organique)
+│   ├── tests/test_api.py
+│   ├── requirements.txt / requirements-dev.txt
+│   └── .env.example
+└── frontend/
+    ├── src/ (pages, components, api.js, styles.css)
+    ├── index.html, vite.config.js, package.json
+```
+
+## Démarrage en développement
+
+Prérequis : Python 3.11.9 (par exemple avec `pyenv install 3.11.9`) et Node.js 18 ou plus.
+
+**1. Backend**
+```bash
+cd backend
+python3.11 -m venv .venv
+source .venv/bin/activate            # Windows : .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # puis renseignez ADMIN_TOKEN
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # génère un jeton
+uvicorn app.main:app --reload --port 8000
+```
+Documentation interactive de l'API : http://127.0.0.1:8000/docs
+
+Sous Windows PowerShell, si l'activation `.venv\Scripts\Activate.ps1` est bloquée,
+installez et lancez l'API directement avec le Python du projet :
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+**2. Frontend** (dans un second terminal)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Ouvrez http://localhost:5173 : les appels `/api` sont transmis au backend.
+
+**3. Tests du backend**
+```bash
+cd backend && pytest
+```
+
+## Installation sur mobile et ordinateur
+
+Le frontend est une application web progressive (PWA). Après compilation et déploiement sous HTTPS,
+les visiteurs peuvent l’installer depuis leur navigateur : Chrome et Edge proposent le bouton **Installer** ;
+sur iPhone ou iPad, utilisez **Partager**, puis **Sur l’écran d’accueil**. L’application garde en cache
+son interface et les dernières réponses publiques consultées pour rester partiellement accessible hors ligne.
+Les formulaires et l’administration nécessitent toujours une connexion.
+
+## Mise en production
+
+```bash
+cd frontend && npm install && npm run build      # crée frontend/dist
+cd ../backend && uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+Le backend sert alors l'API et le site sur le même port. Placez un serveur web (Nginx, Caddy)
+avec HTTPS devant, et sauvegardez régulièrement `backend/data/site.db` et `backend/data/uploads/`.
+
+## Ce qu'il reste à renseigner
+
+- **Coordonnées** : adresse, téléphone, courriel et horaires dans `division.json` (section `contact`).
+  Les champs laissés vides ne s'affichent pas.
+- **Province** : champ `province` de `division.json` si vous souhaitez l'afficher.
+- **Logo officiel** : remplacer `LogoMark` dans `frontend/src/components/KubaPattern.jsx` et `public/favicon.svg`.
+- **Publications** : depuis l'espace du personnel (`/admin`), rédigez et modifiez des actualités,
+  téléversez photos, vidéos et documents (50 Mo maximum par fichier), gérez les publications et consultez les messages.
+
+## Espace du personnel
+
+La rubrique **Gestion des agents** tient un registre interne rattaché aux grades et aux effectifs du cadre
+organique, avec suivi des affectations, statuts, comparaison des postes prévus et export CSV. Les fiches
+agents sont accessibles uniquement via les routes protégées de l'administration et ne sont jamais exposées
+par l'API publique.
+
+Adresse : `/admin`. Il faut le jeton `ADMIN_TOKEN` du fichier `.env`. Le personnel peut y créer,
+modifier ou supprimer des actualités, téléverser des médias et des documents, les modifier ou les retirer,
+et lire ou supprimer les messages du formulaire de contact. Les médias publics sont présentés dans
+la médiathèque. Sauvegardez le dossier `backend/data/uploads/` avec la base de données.
+Sans jeton défini, cet espace reste désactivé.
+
+## Publication sur GitHub
+
+Cette copie de publication ne contient aucun fichier `.env`, jeton administrateur, base SQLite locale, fichier téléversé, dépendance installée ou compilation. Copiez `backend/.env.example` vers `backend/.env` dans votre environnement privé, puis créez votre propre jeton. Ne publiez jamais `.env` ni les données de `backend/data/`.
+
+Les jetons doivent contenir au moins 32 octets aléatoires. Les tentatives d’accès admin et les messages publics sont limités par adresse IP, avec compteurs partagés entre les processus via SQLite. Si le site passe par un reverse proxy, configurez `TRUSTED_PROXY_IPS` et faites remplacer `X-Forwarded-For` par ce proxy. Les fichiers téléversés sont plafonnés avant le traitement multipart, et le serveur ajoute des en-têtes de sécurité HTTP.
+
+## Choix de conception
+
+- Aucune donnée personnelle du personnel n'est publiée : le cadre organique est repris sans les noms
+  manuscrits du scan.
+- Le contenu des bureaux est reformulé à partir du cadre organique ; à faire valider par la hiérarchie
+  avant publication.
+- Site léger pour les connexions limitées : environ 60 Ko de JavaScript compressé, polices avec repli
+  sur les polices du système.
+- Le formulaire de contact contient un champ piège contre les robots. Les messages sont stockés dans la
+  base ; aucun courriel n'est envoyé automatiquement.
