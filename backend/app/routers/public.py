@@ -76,7 +76,7 @@ def list_public_agents() -> list[dict]:
         rows = conn.execute(
             "SELECT id, full_name, position, avatar_url, created_at AS published_at "
             "FROM agents WHERE is_public = 1 AND avatar_url IS NOT NULL AND status != 'sorti' "
-            "ORDER BY full_name COLLATE NOCASE, id"
+            "ORDER BY lower(full_name), id"
         ).fetchall()
     return [dict(row) for row in rows]
 
@@ -100,3 +100,4 @@ def send_message(payload: ContactIn, request: Request) -> dict:
             (payload.name, payload.email, payload.subject, payload.message, now_iso()),
         )
     return confirmation
+
