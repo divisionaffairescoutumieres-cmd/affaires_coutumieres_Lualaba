@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", BASE_DIR / "data" / "site.db"))
 MEDIA_DIR = Path(os.getenv("MEDIA_DIR", BASE_DIR / "data" / "uploads"))
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
@@ -22,3 +23,4 @@ TRUSTED_PROXY_IPS = {
 }
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 DIVISION_FILE = BASE_DIR / "app" / "data" / "division.json"
+

@@ -1,6 +1,6 @@
 # Site de la Division Provinciale des Affaires Coutumières
 
-Site institutionnel simple : **backend Python 3.11.9 (FastAPI + SQLite)** et **frontend React (Vite)**.
+Site institutionnel simple : **backend Python 3.12 (FastAPI, SQLite en local et PostgreSQL en production)** et **frontend React (Vite)**.
 Le contenu des bureaux (attributions, activités, effectifs) vient du cadre organique et se trouve dans
 `backend/app/data/division.json`.
 
@@ -10,7 +10,7 @@ division-affaires-coutumieres/
 │   ├── app/
 │   │   ├── main.py            # application FastAPI (sert aussi le site compilé)
 │   │   ├── config.py          # variables d'environnement
-│   │   ├── database.py        # SQLite : actualités, documents, messages
+│   │   ├── database.py        # PostgreSQL en production, SQLite en local
 │   │   ├── security.py        # jeton de l'espace du personnel
 │   │   ├── schemas.py         # validation des données
 │   │   ├── routers/           # public.py, admin.py
@@ -25,12 +25,12 @@ division-affaires-coutumieres/
 
 ## Démarrage en développement
 
-Prérequis : Python 3.11.9 (par exemple avec `pyenv install 3.11.9`) et Node.js 18 ou plus.
+Prérequis : Python 3.12 (par exemple avec `pyenv install 3.12`) et Node.js 18 ou plus.
 
 **1. Backend**
 ```bash
 cd backend
-python3.11 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate            # Windows : .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env                 # puis renseignez ADMIN_TOKEN
@@ -74,7 +74,7 @@ cd frontend && npm install && npm run build      # crée frontend/dist
 cd ../backend && uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 Le backend sert alors l'API et le site sur le même port. Placez un serveur web (Nginx, Caddy)
-avec HTTPS devant, et sauvegardez régulièrement `backend/data/site.db` et `backend/data/uploads/`.
+avec HTTPS devant. En production, définissez `DATABASE_URL` vers PostgreSQL et un dossier persistant pour `MEDIA_DIR`. En local, la base SQLite se trouve dans `backend/data/site.db`.
 
 ## Ce qu'il reste à renseigner
 
@@ -102,7 +102,7 @@ Sans jeton défini, cet espace reste désactivé.
 
 Cette copie de publication ne contient aucun fichier `.env`, jeton administrateur, base SQLite locale, fichier téléversé, dépendance installée ou compilation. Copiez `backend/.env.example` vers `backend/.env` dans votre environnement privé, puis créez votre propre jeton. Ne publiez jamais `.env` ni les données de `backend/data/`.
 
-Les jetons doivent contenir au moins 32 octets aléatoires. Les tentatives d’accès admin et les messages publics sont limités par adresse IP, avec compteurs partagés entre les processus via SQLite. Si le site passe par un reverse proxy, configurez `TRUSTED_PROXY_IPS` et faites remplacer `X-Forwarded-For` par ce proxy. Les fichiers téléversés sont plafonnés avant le traitement multipart, et le serveur ajoute des en-têtes de sécurité HTTP.
+Les jetons doivent contenir au moins 32 octets aléatoires. Les tentatives d’accès admin et les messages publics sont limités par adresse IP, avec compteurs partagés entre les processus dans la base configurée. Si le site passe par un reverse proxy, configurez `TRUSTED_PROXY_IPS` et faites remplacer `X-Forwarded-For` par ce proxy. Les fichiers téléversés sont plafonnés avant le traitement multipart, et le serveur ajoute des en-têtes de sécurité HTTP.
 
 ## Choix de conception
 
@@ -114,3 +114,4 @@ Les jetons doivent contenir au moins 32 octets aléatoires. Les tentatives d’a
   sur les polices du système.
 - Le formulaire de contact contient un champ piège contre les robots. Les messages sont stockés dans la
   base ; aucun courriel n'est envoyé automatiquement.
+

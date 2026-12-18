@@ -1,4 +1,5 @@
-"""Accès SQLite (bibliothèque standard, aucune dépendance en plus)."""
+"""Accès PostgreSQL en production, avec SQLite gardé pour le développement local."""
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -55,6 +56,12 @@ CREATE TABLE IF NOT EXISTS agents (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_agents_org ON agents(level, grade, status);
+CREATE TABLE IF NOT EXISTS request_rate_limits (
+    key_hash TEXT PRIMARY KEY,
+    window_start BIGINT NOT NULL,
+    request_count INTEGER NOT NULL,
+    last_seen BIGINT NOT NULL
+);
 """
 
 
@@ -62,11 +69,43 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+class ConnectionAdapter:
+    """Expose SQLite-style qmark SQL on both SQLite and psycopg connections."""
+
+    def __init__(self, connection, *, postgres: bool):
+        self._connection = connection
+        self._postgres = postgres
+
+    def execute(self, query: str, parameters=()):
+        if self._postgres:
+            if query.strip().upper() == "BEGIN IMMEDIATE":
+                query = "BEGIN"
+            query = query.replace("?", "%s")
+        return self._connection.execute(query, parameters)
+
+    def __getattr__(self, name):
+        return getattr(self._connection, name)
+
+
 @contextmanager
 def get_conn():
-    config.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(config.DATABASE_PATH)
-    conn.row_factory = sqlite3.Row
+    postgres = bool(config.DATABASE_URL)
+    if postgres:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        raw_conn = psycopg.connect(
+            config.DATABASE_URL,
+            row_factory=dict_row,
+            connect_timeout=10,
+        )
+    else:
+        if os.getenv("VERCEL"):
+            raise RuntimeError("DATABASE_URL doit être défini sur Vercel pour utiliser PostgreSQL.")
+        config.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        raw_conn = sqlite3.connect(config.DATABASE_PATH, timeout=5)
+        raw_conn.row_factory = sqlite3.Row
+    conn = ConnectionAdapter(raw_conn, postgres=postgres)
     try:
         yield conn
         conn.commit()
@@ -79,17 +118,34 @@ def get_conn():
 
 def init_db() -> None:
     with get_conn() as conn:
-        conn.executescript(SCHEMA)
-        agent_columns = {row["name"] for row in conn.execute("PRAGMA table_info(agents)").fetchall()}
+        schema = SCHEMA.replace(
+            "INTEGER PRIMARY KEY AUTOINCREMENT",
+            "BIGSERIAL PRIMARY KEY" if config.DATABASE_URL else "INTEGER PRIMARY KEY AUTOINCREMENT",
+        )
+        for statement in schema.split(";"):
+            if statement.strip():
+                conn.execute(statement)
+        if config.DATABASE_URL:
+            agent_columns = {
+                row["name"]
+                for row in conn.execute(
+                    "SELECT column_name AS name FROM information_schema.columns "
+                    "WHERE table_schema = current_schema() AND table_name = 'agents'"
+                ).fetchall()
+            }
+        else:
+            agent_columns = {row["name"] for row in conn.execute("PRAGMA table_info(agents)").fetchall()}
         if "is_public" not in agent_columns:
             conn.execute("ALTER TABLE agents ADD COLUMN is_public INTEGER NOT NULL DEFAULT 0")
         if "avatar_url" not in agent_columns:
             conn.execute("ALTER TABLE agents ADD COLUMN avatar_url TEXT")
         document_url = "/documents/182.08.15.-Loi-du-25-aout-2015_Statut-des-chefs-coutumiers.pdf"
         seeded_document = conn.execute(
-            "SELECT 1 FROM app_settings WHERE setting_key = ?", ("initial_law_published",)
+            "INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) "
+            "ON CONFLICT(setting_key) DO NOTHING RETURNING setting_key",
+            ("initial_law_published", "1"),
         ).fetchone()
-        if seeded_document is None:
+        if seeded_document is not None:
             if conn.execute("SELECT 1 FROM documents WHERE url = ?", (document_url,)).fetchone() is None:
                 conn.execute(
                     "INSERT INTO documents (title, category, url, published_at) VALUES (?, ?, ?, ?)",
@@ -100,11 +156,13 @@ def init_db() -> None:
                         now_iso(),
                     ),
                 )
-            conn.execute(
-                "INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?)",
-                ("initial_law_published", "1"),
-            )
-        if conn.execute("SELECT COUNT(*) FROM news").fetchone()[0] == 0:
+        seeded_news = conn.execute(
+            "INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) "
+            "ON CONFLICT(setting_key) DO NOTHING RETURNING setting_key",
+            ("initial_news_seeded", "1"),
+        ).fetchone()
+        news_count = conn.execute("SELECT COUNT(*) AS count FROM news").fetchone()["count"]
+        if seeded_news is not None and news_count == 0:
             conn.execute(
                 "INSERT INTO news (title, summary, body, published_at) VALUES (?, ?, ?, ?)",
                 (
@@ -116,3 +174,4 @@ def init_db() -> None:
                     now_iso(),
                 ),
             )
+
