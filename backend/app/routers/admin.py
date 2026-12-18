@@ -52,7 +52,7 @@ def _validate_agent_grade(payload: AgentIn) -> None:
 @router.get("/agents", response_model=list[AgentOut])
 def list_agents() -> list[dict]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM agents ORDER BY full_name COLLATE NOCASE, id").fetchall()
+        rows = conn.execute("SELECT * FROM agents ORDER BY lower(full_name), id").fetchall()
     return [dict(row) for row in rows]
 
 
@@ -63,11 +63,11 @@ def create_agent(payload: AgentIn) -> dict:
     with get_conn() as conn:
         cur = conn.execute(
             "INSERT INTO agents (full_name, grade, level, unit_name, position, status, assigned_at, is_public, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
             (payload.full_name, payload.grade, payload.level, payload.unit_name, payload.position, payload.status,
              payload.assigned_at.isoformat() if payload.assigned_at else None, int(payload.is_public and payload.status != "sorti"), timestamp, timestamp),
         )
-        row = conn.execute("SELECT * FROM agents WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT * FROM agents WHERE id = ?", (cur.fetchone()["id"],)).fetchone()
     return dict(row)
 
 
@@ -156,10 +156,10 @@ def delete_agent_avatar(agent_id: int) -> dict:
 def create_news(payload: NewsIn) -> dict:
     with get_conn() as conn:
         cur = conn.execute(
-            "INSERT INTO news (title, summary, body, published_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO news (title, summary, body, published_at) VALUES (?, ?, ?, ?) RETURNING id",
             (payload.title, payload.summary, payload.body, now_iso()),
         )
-        row = conn.execute("SELECT * FROM news WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT * FROM news WHERE id = ?", (cur.fetchone()["id"],)).fetchone()
     return dict(row)
 
 
@@ -186,10 +186,10 @@ def delete_news(news_id: int) -> Response:
 def create_document(payload: DocumentIn) -> dict:
     with get_conn() as conn:
         cur = conn.execute(
-            "INSERT INTO documents (title, category, url, published_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO documents (title, category, url, published_at) VALUES (?, ?, ?, ?) RETURNING id",
             (payload.title, payload.category, payload.url, now_iso()),
         )
-        row = conn.execute("SELECT * FROM documents WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT * FROM documents WHERE id = ?", (cur.fetchone()["id"],)).fetchone()
     return dict(row)
 
 
@@ -216,10 +216,10 @@ async def upload_document(
                 output.write(chunk)
         with get_conn() as conn:
             cursor = conn.execute(
-                "INSERT INTO documents (title, category, url, published_at) VALUES (?, ?, ?, ?)",
+                "INSERT INTO documents (title, category, url, published_at) VALUES (?, ?, ?, ?) RETURNING id",
                 (title.strip(), category.strip(), f"/uploads/{filename}", now_iso()),
             )
-            row = conn.execute("SELECT * FROM documents WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            row = conn.execute("SELECT * FROM documents WHERE id = ?", (cursor.fetchone()["id"],)).fetchone()
         return dict(row)
     except Exception:
         destination.unlink(missing_ok=True)
@@ -271,10 +271,10 @@ async def create_media(
                 output.write(chunk)
         with get_conn() as conn:
             cursor = conn.execute(
-                "INSERT INTO media (title, description, media_type, url, published_at) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO media (title, description, media_type, url, published_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
                 (title.strip(), description.strip(), media_type, f"/uploads/{filename}", now_iso()),
             )
-            row = conn.execute("SELECT * FROM media WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            row = conn.execute("SELECT * FROM media WHERE id = ?", (cursor.fetchone()["id"],)).fetchone()
         return dict(row)
     except Exception:
         destination.unlink(missing_ok=True)
@@ -319,3 +319,4 @@ def list_messages() -> list[dict]:
 @router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_message(message_id: int) -> Response:
     return _delete("messages", message_id, "Message")
+
