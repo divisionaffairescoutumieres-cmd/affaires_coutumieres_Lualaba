@@ -90,7 +90,9 @@ cd frontend && npm install && npm run build      # crée frontend/dist
 cd ../backend && uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 Le backend sert alors l'API et le site sur le même port. Placez un serveur web (Nginx, Caddy)
-avec HTTPS devant. En production, définissez `DATABASE_URL` vers PostgreSQL et un dossier persistant pour `MEDIA_DIR`. En local, la base SQLite se trouve dans `backend/data/site.db`.
+avec HTTPS devant. En production Vercel, les publications vont dans PostgreSQL et les fichiers dans
+un stockage Vercel Blob public connecté au projet. En local, les fichiers restent dans
+`backend/data/uploads/` et la base SQLite dans `backend/data/site.db`.
 
 ## Ce qu'il reste à renseigner
 
@@ -111,7 +113,8 @@ par l'API publique.
 Adresse : `/admin`. Il faut le jeton `ADMIN_TOKEN` du fichier `.env`. Le personnel peut y créer,
 modifier ou supprimer des actualités, téléverser des médias et des documents, les modifier ou les retirer,
 et lire ou supprimer les messages du formulaire de contact. Les médias publics sont présentés dans
-la médiathèque. Sauvegardez le dossier `backend/data/uploads/` avec la base de données.
+la médiathèque. Sur Vercel, connectez un stockage Blob public au projet pour conserver les médias.
+Les anciens fichiers qui ont déjà disparu du système éphémère doivent être téléversés à nouveau.
 Sans jeton défini, cet espace reste désactivé.
 
 ## Publication sur GitHub

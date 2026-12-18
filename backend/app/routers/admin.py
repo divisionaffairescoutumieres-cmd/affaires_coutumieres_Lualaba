@@ -10,6 +10,7 @@ from app.database import get_conn, now_iso
 from app.notifications import notify_publication
 from app.schemas import AgentIn, AgentOut, DocumentIn, DocumentOut, MediaOut, MediaUpdate, MessageOut, NewsIn, NewsOut
 from app.security import require_admin
+from app.media_storage import delete_upload, save_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 MEDIA_EXTENSIONS = {
@@ -93,14 +94,13 @@ def update_agent(agent_id: int, payload: AgentIn) -> dict:
 
 
 @router.delete("/agents/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_agent(agent_id: int) -> Response:
+async def delete_agent(agent_id: int) -> Response:
     with get_conn() as conn:
         row = conn.execute("SELECT avatar_url FROM agents WHERE id = ?", (agent_id,)).fetchone()
         if row is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent introuvable.")
         conn.execute("DELETE FROM agents WHERE id = ?", (agent_id,))
-    if row["avatar_url"] and row["avatar_url"].startswith("/uploads/"):
-        (config.MEDIA_DIR / Path(row["avatar_url"]).name).unlink(missing_ok=True)
+    await delete_upload(row["avatar_url"])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -115,46 +115,41 @@ async def upload_agent_avatar(agent_id: int, file: UploadFile = File(...)) -> di
     if current is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent introuvable.")
 
-    config.MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     filename = f"agent-{uuid4().hex}{extension}"
-    destination = config.MEDIA_DIR / filename
-    size = 0
+    avatar_url = None
+    saved = False
     try:
-        with destination.open("wb") as output:
-            while chunk := await file.read(256 * 1024):
-                size += len(chunk)
-                if size > MAX_AGENT_AVATAR_BYTES:
-                    raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "La photo dépasse la limite de 5 Mo.")
-                output.write(chunk)
-        if not size:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Le fichier photo est vide.")
+        avatar_url = await save_upload(file, filename, MAX_AGENT_AVATAR_BYTES)
         with get_conn() as conn:
-            conn.execute("UPDATE agents SET avatar_url = ?, updated_at = ? WHERE id = ?", (f"/uploads/{filename}", now_iso(), agent_id))
+            conn.execute("UPDATE agents SET avatar_url = ?, updated_at = ? WHERE id = ?", (avatar_url, now_iso(), agent_id))
             row = conn.execute("SELECT * FROM agents WHERE id = ?", (agent_id,)).fetchone()
+        saved = True
         old_url = current["avatar_url"]
-        if old_url and old_url.startswith("/uploads/"):
-            (config.MEDIA_DIR / Path(old_url).name).unlink(missing_ok=True)
+        try:
+            await delete_upload(old_url)
+        except Exception:
+            pass  # Le nouvel avatar est déjà enregistré; une panne de nettoyage ne doit pas le casser.
         result = dict(row)
         if result["is_public"] and result["status"] != "sorti":
             notify_publication("Info sur les agents", result["full_name"], "/info-agents", f"agent-{agent_id}")
         return result
     except Exception:
-        destination.unlink(missing_ok=True)
+        if not saved:
+            await delete_upload(avatar_url)
         raise
     finally:
         await file.close()
 
 
 @router.delete("/agents/{agent_id}/avatar", response_model=AgentOut)
-def delete_agent_avatar(agent_id: int) -> dict:
+async def delete_agent_avatar(agent_id: int) -> dict:
     with get_conn() as conn:
         row = conn.execute("SELECT avatar_url FROM agents WHERE id = ?", (agent_id,)).fetchone()
         if row is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent introuvable.")
         conn.execute("UPDATE agents SET avatar_url = NULL, is_public = 0, updated_at = ? WHERE id = ?", (now_iso(), agent_id))
         updated = conn.execute("SELECT * FROM agents WHERE id = ?", (agent_id,)).fetchone()
-    if row["avatar_url"] and row["avatar_url"].startswith("/uploads/"):
-        (config.MEDIA_DIR / Path(row["avatar_url"]).name).unlink(missing_ok=True)
+    await delete_upload(row["avatar_url"])
     return dict(updated)
 
 
@@ -214,28 +209,24 @@ async def upload_document(
     if extension not in DOCUMENT_EXTENSIONS:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Format de document non pris en charge.")
 
-    config.MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4().hex}{extension}"
-    destination = config.MEDIA_DIR / filename
-    size = 0
+    file_url = None
+    saved = False
     try:
-        with destination.open("wb") as output:
-            while chunk := await file.read(1024 * 1024):
-                size += len(chunk)
-                if size > MAX_MEDIA_BYTES:
-                    raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Le fichier dépasse la limite de 50 Mo.")
-                output.write(chunk)
+        file_url = await save_upload(file, filename, MAX_MEDIA_BYTES)
         with get_conn() as conn:
             cursor = conn.execute(
                 "INSERT INTO documents (title, category, url, published_at) VALUES (?, ?, ?, ?) RETURNING id",
-                (title.strip(), category.strip(), f"/uploads/{filename}", now_iso()),
+                (title.strip(), category.strip(), file_url, now_iso()),
             )
             row = conn.execute("SELECT * FROM documents WHERE id = ?", (cursor.fetchone()["id"],)).fetchone()
+        saved = True
         result = dict(row)
         notify_publication("Nouveau document", result["title"], "/documentation", f"document-{result['id']}")
         return result
     except Exception:
-        destination.unlink(missing_ok=True)
+        if not saved:
+            await delete_upload(file_url)
         raise
     finally:
         await file.close()
@@ -255,8 +246,15 @@ def update_document(doc_id: int, payload: DocumentIn) -> dict:
 
 
 @router.delete("/documents/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_document(doc_id: int) -> Response:
-    return _delete("documents", doc_id, "Document")
+async def delete_document(doc_id: int) -> Response:
+    with get_conn() as conn:
+        row = conn.execute("SELECT url FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Document introuvable.")
+        conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+    if row["url"].startswith("/uploads/") or ".public.blob.vercel-storage.com/" in row["url"]:
+        await delete_upload(row["url"])
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Médias ---------------------------------------------------------------
@@ -271,28 +269,24 @@ async def create_media(
     if media_type is None:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Format non pris en charge.")
 
-    config.MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4().hex}{extension}"
-    destination = config.MEDIA_DIR / filename
-    size = 0
+    file_url = None
+    saved = False
     try:
-        with destination.open("wb") as output:
-            while chunk := await file.read(1024 * 1024):
-                size += len(chunk)
-                if size > MAX_MEDIA_BYTES:
-                    raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Le fichier dépasse la limite de 50 Mo.")
-                output.write(chunk)
+        file_url = await save_upload(file, filename, MAX_MEDIA_BYTES)
         with get_conn() as conn:
             cursor = conn.execute(
                 "INSERT INTO media (title, description, media_type, url, published_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
-                (title.strip(), description.strip(), media_type, f"/uploads/{filename}", now_iso()),
+                (title.strip(), description.strip(), media_type, file_url, now_iso()),
             )
             row = conn.execute("SELECT * FROM media WHERE id = ?", (cursor.fetchone()["id"],)).fetchone()
+        saved = True
         result = dict(row)
         notify_publication("Nouveau média", result["title"], "/mediatheque", f"media-{result['id']}")
         return result
     except Exception:
-        destination.unlink(missing_ok=True)
+        if not saved:
+            await delete_upload(file_url)
         raise
     finally:
         await file.close()
@@ -312,14 +306,13 @@ def update_media(media_id: int, payload: MediaUpdate) -> dict:
 
 
 @router.delete("/media/{media_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_media(media_id: int) -> Response:
+async def delete_media(media_id: int) -> Response:
     with get_conn() as conn:
         row = conn.execute("SELECT url FROM media WHERE id = ?", (media_id,)).fetchone()
         if row is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Média introuvable.")
         conn.execute("DELETE FROM media WHERE id = ?", (media_id,))
-    if row["url"].startswith("/uploads/"):
-        (config.MEDIA_DIR / Path(row["url"]).name).unlink(missing_ok=True)
+    await delete_upload(row["url"])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
